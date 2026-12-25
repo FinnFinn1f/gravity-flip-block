@@ -1,0 +1,8 @@
+# 本仓库只发布「重力翻转方块」这一个游戏。
+# 白名单：根目录下只保留以下条目，其余全部忽略。
+/*
+!/.gitignore
+!/README.md
+!/gravity-tetris/
+!/gravity-tetris/index.html
+!/LICENSE

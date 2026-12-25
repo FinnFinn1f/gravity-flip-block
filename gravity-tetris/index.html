@@ -1,0 +1,1034 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>重力翻转方块 · Gravity Flip Blocks</title>
+<style>
+  :root{
+    --bg:#eef1f7; --panel:#ffffff; --ink:#1e2433; --muted:#6c778d;
+    --line:#dfe4ee; --accent:#5b5bd6; --accent2:#e93d82;
+    --board:#151a2b; --cell:#202942;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  body{
+    margin:0; min-height:100vh; background:var(--bg); color:var(--ink);
+    font-family:"PingFang SC","Microsoft YaHei",system-ui,-apple-system,sans-serif;
+    display:flex; justify-content:center; padding:12px 14px 16px;
+  }
+  .app{width:100%;max-width:900px}
+  header{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;margin-bottom:10px;flex-wrap:wrap}
+  h1{font-size:20px;margin:0;letter-spacing:.5px}
+  h1 span{color:var(--accent2)}
+  .sub{font-size:11px;color:var(--muted);margin-top:3px}
+  .top-actions{display:flex;gap:8px}
+  button{font-family:inherit;cursor:pointer}
+  .btn{
+    border:1px solid var(--line);background:#fff;color:var(--ink);
+    padding:7px 13px;border-radius:9px;font-size:13px;transition:.15s;
+  }
+  .btn:hover{border-color:var(--accent);color:var(--accent)}
+  .layout{display:grid;grid-template-columns:minmax(0,1fr) 220px;gap:14px;align-items:start}
+  .board-col{display:flex;flex-direction:column;align-items:center;min-width:0}
+  @media(max-width:720px){.layout{grid-template-columns:1fr;gap:10px}.side{order:0}}
+
+  .board-wrap{
+    position:relative;background:var(--board);border-radius:12px;padding:8px;width:fit-content;max-width:100%;
+    box-shadow:0 10px 26px rgba(24,31,54,.22);overflow:hidden;
+  }
+  #board{display:block;width:auto;max-width:100%;height:clamp(320px,calc(100vh - 130px),600px);border-radius:7px;touch-action:none}
+  .overlay{
+    position:absolute;inset:8px;border-radius:7px;display:flex;flex-direction:column;
+    align-items:center;justify-content:center;gap:14px;text-align:center;
+    background:rgba(12,16,30,.86);color:#fff;backdrop-filter:blur(3px);z-index:5;
+  }
+  .overlay.hidden{display:none}
+  .overlay h2{margin:0;font-size:26px}
+  .overlay p{margin:0;font-size:12px;color:#b9c2d8;line-height:1.8;max-width:270px}
+  .overlay .btn{background:var(--accent);border-color:var(--accent);color:#fff;padding:9px 22px;font-size:13px;font-weight:600}
+  .flash{position:absolute;inset:8px;border-radius:7px;pointer-events:none;opacity:0;z-index:4}
+
+  .gravity-bar{
+    position:absolute;left:8px;right:8px;top:8px;height:30px;border-radius:7px 7px 0 0;
+    background:linear-gradient(90deg,rgba(91,91,214,.92),rgba(233,61,130,.92));
+    color:#fff;display:flex;align-items:center;justify-content:center;gap:8px;
+    font-size:13px;font-weight:700;letter-spacing:.5px;opacity:0;transition:opacity .2s;z-index:3;pointer-events:none;
+  }
+  .gravity-bar.show{opacity:1}
+  .gravity-bar.warn{animation:pulse .55s infinite alternate}
+  @keyframes pulse{from{filter:brightness(1)}to{filter:brightness(1.45)}}
+
+  .side{display:flex;flex-direction:column;gap:9px}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:11px;padding:11px}
+  .card h3{margin:0 0 7px;font-size:11px;color:var(--muted);font-weight:700;letter-spacing:1px}
+  .stat-row{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:4px}
+  .stat-row:last-child{margin-bottom:0}
+  .stat-row span{font-size:11px;color:var(--muted)}
+  .stat-row b{font-size:17px;font-variant-numeric:tabular-nums}
+  .side-stats{margin-top:9px;padding-top:8px;border-top:1px solid var(--line)}
+  .grav-current{display:flex;align-items:center;gap:10px}
+  .arrow-box{
+    width:46px;height:46px;border-radius:10px;background:#f0f0ff;border:1px solid #dedefa;
+    display:flex;align-items:center;justify-content:center;flex:none;
+  }
+  .arrow-box svg{width:28px;height:28px;transition:transform .35s cubic-bezier(.2,.9,.3,1.3)}
+  .grav-meta{flex:1;min-width:0}
+  .grav-meta strong{font-size:15px}
+  .grav-meta small{display:block;color:var(--muted);font-size:11px;margin-top:2px}
+  .timer-track{height:6px;background:var(--line);border-radius:99px;margin-top:9px;overflow:hidden}
+  .timer-fill{height:100%;width:100%;border-radius:99px;background:linear-gradient(90deg,var(--accent),var(--accent2));transition:width .1s linear}
+  .mini-row{display:flex;gap:12px}
+  .mini{background:#f7f8fc;border:1px solid var(--line);border-radius:10px;padding:8px;flex:1;text-align:center}
+  .mini canvas{display:block;margin:0 auto;width:74px;height:54px}
+  .mini-label{font-size:10px;color:var(--muted);margin-top:3px}
+  .keys{font-size:10.5px;color:var(--muted);line-height:1.8}
+  kbd{background:#f2f4f9;border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;padding:1px 5px;font-size:10px;color:var(--ink);font-family:inherit}
+  .touch{display:none;gap:5px;justify-content:center;margin-top:8px;flex-wrap:wrap}
+  .touch button{width:42px;height:40px;border-radius:9px;border:1px solid var(--line);background:#fff;font-size:16px;color:var(--ink);position:relative;transition:.15s}
+  .touch button.banned{opacity:.34}
+  .touch button.banned::after{content:'✕';position:absolute;top:-6px;right:-3px;font-size:12px;color:var(--accent2);font-weight:800}
+  .touch button.soft{background:var(--accent);border-color:var(--accent);color:#fff}
+  .control-hint{margin-top:8px;font-size:11px;line-height:1.7;background:#f5f5ff;border:1px solid #dedefa;border-radius:8px;padding:7px 8px}
+  .control-hint b{color:var(--accent)}
+  .control-hint .ban{color:var(--accent2);text-decoration:line-through;font-weight:700}
+  .danger-line{margin-top:5px;font-size:10px;color:var(--accent2)}
+  .save-row{display:none;gap:7px;justify-content:center;align-items:center;flex-wrap:wrap}
+  .save-row.show{display:flex}
+  .name-input{border:1px solid var(--line);border-radius:8px;padding:7px 9px;font-size:12px;width:130px;font-family:inherit;background:#fff;color:var(--ink)}
+  .save-row .btn{padding:7px 11px;font-size:12px}
+  .leaderboard{display:flex;flex-direction:column;gap:5px;max-height:132px;overflow:auto}
+  .lb-row{display:flex;align-items:baseline;gap:6px;font-size:11px}
+  .lb-rank{color:var(--muted);width:15px;flex:none;text-align:right}
+  .lb-name{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .lb-score{font-weight:700;font-variant-numeric:tabular-nums}
+  .lb-meta{font-size:9px;color:var(--muted)}
+  .lb-empty{font-size:11px;color:var(--muted);text-align:center;padding:5px}
+  .footnote{margin-top:9px}
+  @media(max-height:680px){.footnote{display:none}.sub{display:none}}
+  .blocked-note{
+    position:absolute;left:50%;top:44%;transform:translate(-50%,-50%);z-index:4;pointer-events:none;
+    background:rgba(233,61,130,.94);color:#fff;padding:8px 15px;border-radius:9px;
+    font-size:13px;font-weight:700;white-space:nowrap;opacity:0;transition:opacity .16s;
+  }
+  .blocked-note.show{opacity:1}
+  @media(max-width:720px){.touch{display:flex}.keys{display:none}}
+  .footnote{font-size:11px;color:var(--muted);text-align:center;margin-top:14px}
+  .mode-row{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+  .mode-row .btn{background:#fff;color:var(--ink);border:1px solid var(--line);font-weight:600}
+  .mode-row .btn:hover{background:var(--accent);color:#fff;border-color:var(--accent)}
+  .dual-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:10px;font-size:13px;color:var(--muted)}
+  .dual-head b{color:var(--ink)}
+  .dual-frames{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .dual-frames iframe{width:100%;height:calc(100vh - 96px);min-height:520px;border:1px solid var(--line);border-radius:12px;background:var(--bg)}
+  @media(max-width:720px){.dual-frames{grid-template-columns:1fr}.dual-frames iframe{height:70vh;min-height:420px}}
+  .embed .touch,.embed .footnote,.embed .menu-btn{display:none}
+  .hidden{display:none !important}
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div>
+      <h1>重力<span>翻转</span>方块</h1>
+      <div class="sub">每 16 秒重力随机换方向 —— 方块会朝新的方向坠落</div>
+    </div>
+    <div class="top-actions" id="topActions">
+      <button class="btn" id="soundBtn" title="点击切换：静音 / 仅音效 / 音效+音乐">🎵 音效+音乐</button>
+      <button class="btn" id="pauseBtn">暂停</button>
+      <button class="btn" id="restartBtn">重新开始</button>
+      <button class="btn menu-btn" id="menuBtn">主菜单</button>
+    </div>
+  </header>
+
+  <div class="layout" id="layout">
+    <div class="board-col">
+      <div class="board-wrap">
+        <canvas id="board" width="300" height="600"></canvas>
+        <div class="gravity-bar" id="gravityBar"><span id="barArrow">⚠</span><span id="barText">重力即将翻转！</span></div>
+        <div class="flash" id="flash"></div>
+        <div class="blocked-note" id="blockedNote">✕ 不可以逆重力移动</div>
+        <div class="overlay" id="overlay">
+          <h2 id="overlayTitle">重力翻转方块</h2>
+          <p id="overlayText">方向键 / WASD 按<strong>屏幕方向</strong>操作，逆重力键禁用。<br>每 16 秒重力<strong>随机</strong>翻转，已落方块重新堆积并检测消行。<br>固定生成位被占即结束。</p>
+          <div class="save-row" id="saveRow">
+            <input class="name-input" id="playerName" maxlength="12" placeholder="署名（可选）">
+            <button class="btn" id="saveScoreBtn">保存成绩</button>
+          </div>
+          <div class="mode-row" id="modeRow">
+            <button class="btn" id="soloBtn">单人模式</button>
+            <button class="btn" id="dualBtn">双人同屏</button>
+          </div>
+          <button class="btn" id="startBtn">开始游戏</button>
+        </div>
+      </div>
+      <div class="touch">
+        <button data-act="left">←</button><button data-act="up">↑</button>
+        <button data-act="down">↓</button><button data-act="right">→</button>
+        <button data-act="rotate">⟳</button><button data-act="drop">⤓</button>
+      </div>
+    </div>
+
+    <div class="side">
+      <div class="card">
+        <h3>重力方向</h3>
+        <div class="grav-current">
+          <div class="arrow-box"><svg id="gravArrow" viewBox="0 0 24 24" fill="none" stroke="#5b5bd6" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v17M5 13l7 7 7-7"/></svg></div>
+          <div class="grav-meta"><strong id="gravName">向下</strong><small id="gravNext">下次：向右</small></div>
+        </div>
+        <div class="timer-track"><div class="timer-fill" id="timerFill"></div></div>
+        <div class="control-hint" id="controlHint"></div>
+        <div class="danger-line" id="dangerEdge"></div>
+        <div class="side-stats">
+          <div class="stat-row"><span>得分</span><b id="score">0</b></div>
+          <div class="stat-row"><span>等级</span><b id="level">1</b></div>
+          <div class="stat-row"><span>消行</span><b id="lines">0</b></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>历史高分（本机）</h3>
+        <div class="leaderboard" id="leaderboard"></div>
+      </div>
+
+      <div class="card">
+        <h3>下一个</h3>
+        <div class="mini"><canvas id="nextCanvas" width="88" height="64"></canvas></div>
+      </div>
+    </div>
+  </div>
+  <div class="footnote" id="footnote">横向重力需填满整列才能消除。</div>
+
+  <div class="dual-wrap hidden" id="dualWrap">
+    <div class="dual-head">
+      <div><b>双人同屏</b>（两侧重力独立随机）· 左：<b>WASD</b> 移动 / <b>Q</b> 转向 / 空格瞬降</div>
+      <div>右：<b>方向键</b> 移动 / <b>J</b> 转向 / Enter 瞬降</div>
+      <button class="btn" id="backBtn">返回单人</button>
+    </div>
+    <div class="dual-frames">
+      <iframe id="frame1" title="玩家1" tabindex="-1"></iframe>
+      <iframe id="frame2" title="玩家2" tabindex="-1"></iframe>
+    </div>
+  </div>
+</div>
+
+<script>
+(() => {
+  'use strict';
+  const COLS = 10, ROWS = 20, CELL = 30;
+  const GRAVITIES = [
+    { name:'向下', dx:0,  dy:1,  angle:0   },
+    { name:'向右', dx:1,  dy:0,  angle:90  },
+    { name:'向上', dx:0,  dy:-1, angle:180 },
+    { name:'向左', dx:-1, dy:0,  angle:270 }
+  ];
+  const COLORS = { I:'#22d3ee', O:'#facc15', T:'#a855f7', S:'#4ade80', Z:'#f87171', J:'#60a5fa', L:'#fb923c' };
+  const SHAPES = {
+    I:['....','XXXX','....','....'],
+    O:['XX','XX'],
+    T:['.X.','XXX','...'],
+    S:['.XX','XX.','...'],
+    Z:['XX.','.XX','...'],
+    J:['X..','XXX','...'],
+    L:['..X','XXX','...']
+  };
+  const TYPES = Object.keys(SHAPES);
+  const FLIP_MS = 16000, WARN_MS = 3000, LOCK_MS = 480;
+
+  const canvas = document.getElementById('board');
+  const ctx = canvas.getContext('2d');
+  const nextCanvas = document.getElementById('nextCanvas'), nctx = nextCanvas.getContext('2d');
+  const el = id => document.getElementById(id);
+
+  let grid, piece, nextType;
+  let state = 'menu', gi = 0, nextGi = 1, score = 0, lines = 0, level = 1;
+  // 声音档位：0=静音，1=仅音效，2=音效+音乐
+  let fallAcc = 0, lockAcc = 0, flips = 0, flash = 0, soundMode = 2;
+  let bag = [], lastTime = performance.now();
+  let audioCtx = null, blockTimer = null, settling = null, pendingLineCheck = false, clearFx = null;
+  let bgmTimer = null, bgmStep = 0;
+  const DIR_LABEL = { '0,-1':'↑', '0,1':'↓', '-1,0':'←', '1,0':'→' };
+  const SIDE_LABEL = { '0,-1':'上方', '0,1':'下方', '-1,0':'左侧', '1,0':'右侧' };
+  const SCORE_KEY = 'gravityFlipBlocks.highscores.v1';
+  const NAME_KEY = 'gravityFlipBlocks.lastName';
+  const OLD_SCORE_KEY = 'gravityTetris.highscores.v1';
+  const OLD_NAME_KEY = 'gravityTetris.lastName';
+  let scoreSaved = false;
+
+  // 单人 / 双人分屏的按键配置（双人由父页面通过 iframe 参数指定）
+  const search = typeof location !== 'undefined' ? location.search : '';
+  const params = new URLSearchParams(search);
+  const embed = params.get('embed') === '1';
+  const KEYMAPS = {
+    solo:  { left:['arrowleft','a'], right:['arrowright','d'], up:['arrowup','w'], down:['arrowdown','s'], rotate:['z','x'], drop:[' '] },
+    wasd:  { left:['a'], right:['d'], up:['w'], down:['s'], rotate:['q'], drop:[' '] },
+    arrows:{ left:['arrowleft'], right:['arrowright'], up:['arrowup'], down:['arrowdown'], rotate:['j'], drop:['enter'] }
+  };
+  const KM = KEYMAPS[params.get('keys')] || KEYMAPS.solo;
+  const INITIAL_GI = 0; // 初始固定向下，之后每次随机翻转
+  if (embed && typeof document !== 'undefined') document.body.classList.add('embed');
+
+  function parseMatrix(rows){ return rows.map(r => [...r].map(c => c === 'X' ? 1 : 0)); }
+  function rotateCW(m){ return m[0].map((_, x) => m.map(row => row[x]).reverse()); }
+  function shape(type, rot){ let m = parseMatrix(SHAPES[type]); for (let i = 0; i < rot; i++) m = rotateCW(m); return m; }
+
+  function randomType(){
+    if (!bag.length){ bag = [...TYPES]; for (let i = bag.length - 1; i > 0; i--){ const j = Math.floor(Math.random() * (i + 1)); [bag[i], bag[j]] = [bag[j], bag[i]]; } }
+    return bag.pop();
+  }
+
+  // 下一次重力从其余三个方向里随机选，保证每次都发生变化
+  function pickNextGravity(){
+    const choices = [0, 1, 2, 3].filter(i => i !== gi);
+    return choices[Math.floor(Math.random() * choices.length)];
+  }
+
+  function spawn(type){
+    const m = shape(type, 0);
+    const h = m.length, w = m[0].length;
+    let minR = 99, maxR = -1, minC = 99, maxC = -1;
+    m.forEach((row, y) => row.forEach((v, x) => { if (v){ minR = Math.min(minR, y); maxR = Math.max(maxR, y); minC = Math.min(minC, x); maxC = Math.max(maxC, x); } }));
+    const g = GRAVITIES[gi];
+    // 固定在「重力反方向」那条边的中央生成，不做任何避让
+    let x, y;
+    if (g.dy !== 0){
+      x = Math.floor((COLS - w) / 2);
+      y = g.dy > 0 ? -minR : ROWS - maxR - 1;
+    } else {
+      x = g.dx > 0 ? -minC : COLS - maxC - 1;
+      y = Math.floor((ROWS - h) / 2);
+    }
+    piece = { type, rot:0, x, y };
+    lockAcc = 0;
+    if (collides(x, y, m)) gameOver(); // 生成位被占即失败
+  }
+
+  function collides(px, py, m){
+    for (let y = 0; y < m.length; y++) for (let x = 0; x < m[y].length; x++){
+      if (!m[y][x]) continue;
+      const gx = px + x, gy = py + y;
+      if (gx < 0 || gx >= COLS || gy < 0 || gy >= ROWS || grid[gy][gx]) return true;
+    }
+    return false;
+  }
+
+  function currentMatrix(){ return shape(piece.type, piece.rot); }
+
+  function tryMove(dx, dy){
+    if (state !== 'playing') return false;
+    if (collides(piece.x + dx, piece.y + dy, currentMatrix())) return false;
+    piece.x += dx; piece.y += dy;
+    if (dx === GRAVITIES[gi].dx && dy === GRAVITIES[gi].dy) lockAcc = 0;
+    beep(180, .025, 'triangle', .025);
+    return true;
+  }
+
+  function softDrop(){
+    if (tryMove(GRAVITIES[gi].dx, GRAVITIES[gi].dy)){ score += 1; updateHUD(); }
+  }
+
+  function blockFeedback(){
+    const note = el('blockedNote');
+    note.classList.add('show');
+    clearTimeout(blockTimer);
+    blockTimer = setTimeout(() => note.classList.remove('show'), 950);
+    beep(120, .09, 'square', .035);
+  }
+
+  // 按键始终对应屏幕方向，但作用由重力决定：
+  // 沿重力 = 加速，垂直重力 = 平移，逆重力 = 禁止
+  function handleDirection(dx, dy){
+    const g = GRAVITIES[gi];
+    if (dx === -g.dx && dy === -g.dy) return blockFeedback();
+    if (dx === g.dx && dy === g.dy) return softDrop();
+    tryMove(dx, dy);
+  }
+
+  function tryRotate(){
+    if (state !== 'playing') return;
+    const old = piece.rot;
+    const r = (piece.rot + 1) % 4;
+    const m = shape(piece.type, r);
+    const g = GRAVITIES[gi];
+    const kicks = [[0,0],[1,0],[-1,0],[0,1],[0,-1],[2,0],[-2,0],[0,2],[0,-2]];
+    for (const [kx, ky] of kicks){
+      // 旋转修正位移同样不允许逆重力
+      if (kx * g.dx + ky * g.dy < 0) continue;
+      if (!collides(piece.x + kx, piece.y + ky, m)){
+        piece.rot = r; piece.x += kx; piece.y += ky; lockAcc = 0;
+        beep(420, .045, 'square', .03); return;
+      }
+    }
+    piece.rot = old;
+  }
+
+  function hardDrop(){
+    if (state !== 'playing') return;
+    let n = 0;
+    while (!collides(piece.x + GRAVITIES[gi].dx, piece.y + GRAVITIES[gi].dy, currentMatrix())){
+      piece.x += GRAVITIES[gi].dx; piece.y += GRAVITIES[gi].dy; n++;
+    }
+    score += n * 2;
+    beep(90, .12, 'sawtooth', .06);
+    lockPiece();
+  }
+
+  function lockPiece(){
+    const m = currentMatrix();
+    for (let y = 0; y < m.length; y++) for (let x = 0; x < m[y].length; x++){
+      if (!m[y][x]) continue;
+      const gy = piece.y + y, gx = piece.x + x;
+      if (gy >= 0 && gy < ROWS && gx >= 0 && gx < COLS) grid[gy][gx] = piece.type;
+    }
+    clearFullLines();
+    spawn(nextType); nextType = randomType();
+    drawMini(); updateHUD();
+  }
+
+  function clearFullLines(){
+    const g = GRAVITIES[gi];
+    let full = [];
+    if (g.dy !== 0){
+      for (let y = 0; y < ROWS; y++) if (grid[y].every(Boolean)) full.push(y);
+      if (!full.length) return;
+      const keep = grid.filter((_, y) => !full.includes(y));
+      while (keep.length < ROWS) keep.splice(g.dy > 0 ? 0 : ROWS, 0, new Array(COLS).fill(null));
+      grid = keep;
+    } else {
+      for (let x = 0; x < COLS; x++){ let ok = true; for (let y = 0; y < ROWS; y++) if (!grid[y][x]) { ok = false; break; } if (ok) full.push(x); }
+      if (!full.length) return;
+      grid = grid.map(row => row.filter((_, x) => !full.includes(x)));
+      while (grid[0].length < COLS){
+        const empty = new Array(1).fill(null);
+        grid.forEach(row => g.dx < 0 ? row.push(...empty) : row.unshift(...empty));
+      }
+    }
+    const removed = full.length;
+    const gained = [0, 100, 300, 500, 800][Math.min(removed, 4)] * level;
+    score += gained;
+    lines += removed;
+    const newLevel = Math.floor(lines / 10) + 1;
+    if (newLevel > level) level = newLevel;
+    flashScreen(COLORS.T, Math.min(.75, .28 + removed * .14));
+    playClearSound(removed);
+    spawnClearEffect(full, g.dy !== 0, gained);
+  }
+
+  // 消得越多，特效越强：持续时间、粒子、光带、震动、飘字都随行数增长
+  function spawnClearEffect(full, vertical, gained){
+    const n = full.length;
+    const intensity = Math.min(n, 4);
+    const palette = ['#ffffff','#facc15','#22d3ee','#a855f7','#4ade80'];
+    const particles = [];
+    const perLine = 12 + intensity * 7;
+    const speed = 5 + intensity * 2;
+    full.forEach(lineIndex => {
+      const count = vertical ? COLS : ROWS;
+      for (let i = 0; i < perLine; i++){
+        const along = Math.random() * count;
+        const px = vertical ? (along + .5) * CELL : (lineIndex + .5) * CELL;
+        const py = vertical ? (lineIndex + .5) * CELL : (along + .5) * CELL;
+        particles.push({
+          x:px, y:py,
+          vx:(Math.random() - .5) * speed,
+          vy:(Math.random() - .5) * speed,
+          size:3 + Math.random() * 4 + intensity * 1.4,
+          life:1,
+          color:palette[Math.floor(Math.random() * palette.length)]
+        });
+      }
+    });
+    clearFx = { full, vertical, gained, particles, t:0, dur:360 + intensity * 100, intensity,
+                label: intensity >= 4 ? 'TETRIS!' : intensity === 3 ? 'TRIPLE!' : intensity === 2 ? 'DOUBLE!' : null };
+  }
+
+  // 重力翻转后，已落地的方块也按新方向重新堆积
+  function settleSettledBlocks(){
+    const g = GRAVITIES[gi];
+    const vertical = g.dy !== 0;
+    const outer = vertical ? COLS : ROWS;
+    const inner = vertical ? ROWS : COLS;
+    const next = Array.from({ length:ROWS }, () => new Array(COLS).fill(null));
+    const movements = [];
+    const towardMax = g.dx > 0 || g.dy > 0;
+    for (let o = 0; o < outer; o++){
+      const cells = [];
+      for (let k = 0; k < inner; k++){
+        const type = vertical ? grid[k][o] : grid[o][k];
+        if (type) cells.push({ k, type });
+      }
+      cells.forEach((c, i) => {
+        const dest = towardMax ? inner - (cells.length - i) : i;
+        if (vertical){ next[dest][o] = c.type; movements.push({ type:c.type, fromX:o, fromY:c.k, toX:o, toY:dest }); }
+        else { next[o][dest] = c.type; movements.push({ type:c.type, fromX:c.k, fromY:o, toX:dest, toY:o }); }
+      });
+    }
+    grid = next;
+    // 重力变化后按新方向做一次消行检测，等滑动动画结束再执行
+    pendingLineCheck = true;
+    if (movements.length){
+      settling = { items:movements, t:0, dur:360 };
+      beep(150, .22, 'triangle', .04);
+    }
+    resolvePieceAfterCollapse();
+  }
+
+  // 重新堆积后当前方块可能与已有方块重叠，把它推离
+  function resolvePieceAfterCollapse(){
+    const g = GRAVITIES[gi], m = currentMatrix();
+    if (!collides(piece.x, piece.y, m)) return;
+    for (let i = 0; i < 60; i++){
+      const nx = piece.x + g.dx, ny = piece.y + g.dy;
+      if (collides(nx, ny, m)) break;
+      piece.x = nx; piece.y = ny;
+      if (!collides(piece.x, piece.y, m)) return;
+    }
+    if (!collides(piece.x, piece.y, m)) return;
+    const px = g.dy !== 0 ? 1 : 0, py = g.dy !== 0 ? 0 : 1;
+    for (let d = 1; d < Math.max(COLS, ROWS); d++){
+      for (const s of [d, -d]){
+        const nx = piece.x + px * s, ny = piece.y + py * s;
+        if (!collides(nx, ny, m)){ piece.x = nx; piece.y = ny; return; }
+      }
+    }
+    spawn(piece.type);
+  }
+
+  function flipGravity(){
+    gi = nextGi;
+    nextGi = pickNextGravity();
+    flips++;
+    lockAcc = 0;
+    fallAcc = 0;
+    flashScreen(COLORS.I, .75);
+    beep(880, .2, 'sine', .07);
+    setTimeout(() => beep(620, .18, 'sine', .05), 110);
+    settleSettledBlocks();
+    updateHUD();
+  }
+
+  function flashScreen(color, amount){ flash = Math.max(flash, amount); document.getElementById('flash').style.background = color; }
+
+  function fallInterval(){ return Math.max(75, 780 - (level - 1) * 68); }
+
+  function stepGravity(){
+    const g = GRAVITIES[gi];
+    if (!collides(piece.x + g.dx, piece.y + g.dy, currentMatrix())){
+      piece.x += g.dx; piece.y += g.dy; lockAcc = 0;
+    }
+  }
+
+  function update(dt){
+    // 重力翻转使用独立计时器，避免受下落帧影响
+    gravityElapsed += dt;
+    if (gravityElapsed >= FLIP_MS){ gravityElapsed -= FLIP_MS; flipGravity(); }
+    const warn = FLIP_MS - gravityElapsed <= WARN_MS;
+    el('gravityBar').classList.toggle('show', warn);
+    el('gravityBar').classList.toggle('warn', warn);
+    el('timerFill').style.width = Math.max(0, 100 - gravityElapsed / FLIP_MS * 100) + '%';
+
+    fallAcc += dt;
+    const interval = fallInterval();
+    while (fallAcc >= interval){ fallAcc -= interval; stepGravity(); }
+    if (collides(piece.x + GRAVITIES[gi].dx, piece.y + GRAVITIES[gi].dy, currentMatrix())){
+      lockAcc += dt;
+      if (lockAcc >= LOCK_MS) lockPiece();
+    } else lockAcc = 0;
+  }
+
+  let gravityElapsed = 0;
+
+  // ---------- 绘制 ----------
+  function drawBlock(c, px, py, size, color, alpha = 1, ghost = false){
+    c.save(); c.globalAlpha = alpha;
+    const r = Math.max(2, size * .16);
+    c.fillStyle = color;
+    c.beginPath();
+    c.roundRect(px + 1, py + 1, size - 2, size - 2, r);
+    c.fill();
+    if (!ghost){
+      c.fillStyle = 'rgba(255,255,255,.28)';
+      c.beginPath(); c.roundRect(px + 3, py + 3, size - 6, size * .32, r); c.fill();
+      c.strokeStyle = 'rgba(0,0,0,.2)'; c.lineWidth = 1;
+      c.beginPath(); c.roundRect(px + 1, py + 1, size - 2, size - 2, r); c.stroke();
+    } else {
+      c.strokeStyle = color; c.lineWidth = 1.5; c.setLineDash([4,3]);
+      c.beginPath(); c.roundRect(px + 2, py + 2, size - 4, size - 4, r); c.stroke();
+    }
+    c.restore();
+  }
+
+  function draw(){
+    ctx.save();
+    if (clearFx){
+      const amp = (2 + clearFx.intensity * 2.5) * (1 - Math.min(1, clearFx.t / clearFx.dur));
+      ctx.translate((Math.random() - .5) * amp, (Math.random() - .5) * amp);
+    }
+    ctx.fillStyle = '#151a2b'; ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.strokeStyle = 'rgba(255,255,255,.045)'; ctx.lineWidth = 1;
+    for (let x = 1; x < COLS; x++){ ctx.beginPath(); ctx.moveTo(x * CELL, 0); ctx.lineTo(x * CELL, ROWS * CELL); ctx.stroke(); }
+    for (let y = 1; y < ROWS; y++){ ctx.beginPath(); ctx.moveTo(0, y * CELL); ctx.lineTo(COLS * CELL, y * CELL); ctx.stroke(); }
+
+    // 生成侧：重力反方向的一条边，方块固定在此处生成
+    const dg = GRAVITIES[gi], band = CELL * .55;
+    ctx.save();
+    ctx.fillStyle = 'rgba(91,91,214,.14)';
+    if (dg.dy > 0) ctx.fillRect(0, 0, COLS * CELL, band);
+    else if (dg.dy < 0) ctx.fillRect(0, ROWS * CELL - band, COLS * CELL, band);
+    else if (dg.dx > 0) ctx.fillRect(0, 0, band, ROWS * CELL);
+    else ctx.fillRect(COLS * CELL - band, 0, band, ROWS * CELL);
+    ctx.strokeStyle = 'rgba(124,124,240,.55)'; ctx.lineWidth = 1.5; ctx.setLineDash([5,5]);
+    ctx.beginPath();
+    if (dg.dy > 0){ ctx.moveTo(0, band); ctx.lineTo(COLS * CELL, band); }
+    else if (dg.dy < 0){ ctx.moveTo(0, ROWS * CELL - band); ctx.lineTo(COLS * CELL, ROWS * CELL - band); }
+    else if (dg.dx > 0){ ctx.moveTo(band, 0); ctx.lineTo(band, ROWS * CELL); }
+    else { ctx.moveTo(COLS * CELL - band, 0); ctx.lineTo(COLS * CELL - band, ROWS * CELL); }
+    ctx.stroke(); ctx.restore();
+
+    const anim = settling ? settling : null;
+    const movingCells = anim ? new Set(anim.items.map(it => it.toX + ',' + it.toY)) : null;
+    for (let y = 0; y < ROWS; y++) for (let x = 0; x < COLS; x++){
+      if (!grid[y][x]) continue;
+      if (movingCells && movingCells.has(x + ',' + y)) continue; // 动画中的方块单独绘制
+      drawBlock(ctx, x * CELL, y * CELL, CELL, COLORS[grid[y][x]]);
+    }
+    if (anim){
+      const p = Math.min(1, anim.t / anim.dur), ease = 1 - (1 - p) * (1 - p);
+      anim.items.forEach(it => {
+        const x = it.fromX + (it.toX - it.fromX) * ease;
+        const y = it.fromY + (it.toY - it.fromY) * ease;
+        drawBlock(ctx, x * CELL, y * CELL, CELL, COLORS[it.type]);
+      });
+    }
+
+    if (piece && state !== 'menu'){
+      const g = GRAVITIES[gi], m = currentMatrix();
+      let gx = piece.x, gy = piece.y;
+      while (!collides(gx + g.dx, gy + g.dy, m)){ gx += g.dx; gy += g.dy; }
+      m.forEach((row, y) => row.forEach((v, x) => { if (v) drawBlock(ctx, (gx + x) * CELL, (gy + y) * CELL, CELL, COLORS[piece.type], .55, true); }));
+      m.forEach((row, y) => row.forEach((v, x) => { if (v) drawBlock(ctx, (piece.x + x) * CELL, (piece.y + y) * CELL, CELL, COLORS[piece.type]); }));
+    }
+
+    if (clearFx){
+      const p = Math.min(1, clearFx.t / clearFx.dur), alpha = 1 - p;
+      const n = clearFx.intensity;
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      clearFx.full.forEach(line => {
+        ctx.fillStyle = 'rgba(255,255,255,' + Math.min(.95, alpha * (.35 + n * .15)) + ')';
+        if (clearFx.vertical) ctx.fillRect(0, line * CELL, COLS * CELL, CELL);
+        else ctx.fillRect(line * CELL, 0, CELL, ROWS * CELL);
+        const band = CELL * (.18 + n * .1) * p;
+        ctx.fillStyle = 'rgba(250,204,21,' + Math.min(1, alpha * (.6 + n * .1)) + ')';
+        if (clearFx.vertical) ctx.fillRect(0, line * CELL + CELL * (1 - p), COLS * CELL, band);
+        else ctx.fillRect(line * CELL + CELL * (1 - p), 0, band, ROWS * CELL);
+      });
+      clearFx.particles.forEach(pt => {
+        ctx.globalAlpha = Math.max(0, pt.life) * alpha;
+        ctx.fillStyle = pt.color;
+        ctx.fillRect(pt.x, pt.y, pt.size, pt.size);
+      });
+      ctx.restore();
+      ctx.save();
+      ctx.globalAlpha = Math.min(1, alpha * 1.8);
+      ctx.textAlign = 'center';
+      if (clearFx.label){
+        const ly = canvas.height / 2 - 58 - p * 42;
+        ctx.font = '900 ' + (24 + n * 4) + 'px system-ui, sans-serif';
+        ctx.lineWidth = 4; ctx.strokeStyle = 'rgba(0,0,0,.6)';
+        ctx.strokeText(clearFx.label, canvas.width / 2, ly);
+        ctx.fillStyle = n >= 4 ? '#facc15' : '#fff';
+        ctx.fillText(clearFx.label, canvas.width / 2, ly);
+      }
+      ctx.globalAlpha = Math.min(1, alpha * 1.6);
+      ctx.fillStyle = n >= 4 ? '#facc15' : '#fff';
+      ctx.font = 'bold ' + (18 + n * 5 + (1 - p) * 8) + 'px system-ui, sans-serif';
+      const sy = canvas.height / 2 + (clearFx.label ? 8 : -24) - p * 34;
+      ctx.fillText('+' + clearFx.gained, canvas.width / 2, sy);
+      ctx.restore();
+    }
+
+    if (flash > 0){
+      ctx.save(); ctx.globalAlpha = Math.min(flash, .5) * .55; ctx.fillStyle = document.getElementById('flash').style.background || '#22d3ee';
+      ctx.fillRect(0, 0, canvas.width, canvas.height); ctx.restore();
+      flash = Math.max(0, flash - .035);
+    }
+    ctx.restore();
+  }
+
+  function drawMini(){
+    const cv = nextCanvas, c = nctx, type = nextType;
+    c.clearRect(0, 0, cv.width, cv.height);
+    if (!type) return;
+    const m = shape(type, 0), s = 14;
+    let minX = 99, maxX = -1, minY = 99, maxY = -1;
+    m.forEach((row, y) => row.forEach((v, x) => { if (v){ minX = Math.min(minX, x); maxX = Math.max(maxX, x); minY = Math.min(minY, y); maxY = Math.max(maxY, y); } }));
+    const w = (maxX - minX + 1) * s, h = (maxY - minY + 1) * s;
+    const ox = (cv.width - w) / 2 - minX * s, oy = (cv.height - h) / 2 - minY * s;
+    m.forEach((row, y) => row.forEach((v, x) => { if (v) drawBlock(c, ox + x * s, oy + y * s, s, COLORS[type]); }));
+  }
+
+  function updateHUD(){
+    el('score').textContent = score; el('level').textContent = level; el('lines').textContent = lines;
+    el('gravName').textContent = GRAVITIES[gi].name;
+    el('gravNext').textContent = '下次：' + GRAVITIES[nextGi].name;
+    el('gravArrow').style.transform = 'rotate(' + GRAVITIES[gi].angle + 'deg)';
+    el('barArrow').textContent = ['↓','→','↑','←'][nextGi];
+    el('barText').textContent = '重力即将翻转为「' + GRAVITIES[nextGi].name + '」！';
+    updateControlHints();
+  }
+
+  function updateControlHints(){
+    const g = GRAVITIES[gi];
+    const along = DIR_LABEL[g.dx + ',' + g.dy];
+    const against = DIR_LABEL[-g.dx + ',' + -g.dy];
+    const sideways = g.dy !== 0 ? '← →' : '↑ ↓';
+    el('controlHint').innerHTML =
+      '<b>' + sideways + '</b> 闪避 · <b>' + along + '</b> 沿重力加速 · <span class="ban">' + against + '</span> 逆重力禁用';
+    el('dangerEdge').textContent = '生成侧：' + SIDE_LABEL[-g.dx + ',' + -g.dy] + '（生成位被占即结束）';
+    document.querySelectorAll('.touch button').forEach(b => {
+      const d = { left:[-1,0], right:[1,0], up:[0,-1], down:[0,1] }[b.dataset.act];
+      if (!d) return;
+      b.classList.toggle('banned', d[0] === -g.dx && d[1] === -g.dy);
+      b.classList.toggle('soft', d[0] === g.dx && d[1] === g.dy);
+    });
+  }
+
+  function ensureAudio(){
+    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+    return audioCtx;
+  }
+
+  function beep(freq, dur, type = 'sine', vol = .04){
+    if (soundMode === 0) return;
+    try {
+      const ac = ensureAudio(), t = ac.currentTime;
+      const o = ac.createOscillator(), g = ac.createGain();
+      o.type = type; o.frequency.value = freq;
+      g.gain.setValueAtTime(vol, t);
+      g.gain.exponentialRampToValueAtTime(.0001, t + dur);
+      o.connect(g); g.connect(ac.destination); o.start(t); o.stop(t + dur);
+    } catch(e){ /* 浏览器不支持音频时忽略 */ }
+  }
+
+  function playNotes(freqs, type = 'square', vol = .045, dur = .13, gap = .02){
+    if (soundMode === 0) return;
+    try {
+      const ac = ensureAudio();
+      let t = ac.currentTime;
+      freqs.forEach(f => {
+        const o = ac.createOscillator(), g = ac.createGain();
+        o.type = type; o.frequency.value = f;
+        g.gain.setValueAtTime(vol, t);
+        g.gain.exponentialRampToValueAtTime(.0001, t + dur);
+        o.connect(g); g.connect(ac.destination);
+        o.start(t); o.stop(t + dur);
+        t += dur + gap;
+      });
+    } catch(e){ /* 浏览器不支持音频时忽略 */ }
+  }
+
+  // 自创四行消除旋律（C 大调上行号角，避免沿用任何游戏主题曲）
+  const FOUR_LINE_MELODY = [523.25, 659.25, 783.99, 659.25, 880, 1046.5, 880, 783.99,
+                            659.25, 587.33, 659.25, 783.99, 987.77, 880, 783.99, 659.25];
+  function playClearSound(removed){
+    if (removed >= 4) playNotes(FOUR_LINE_MELODY, 'square', .05, .14, .015);
+    else if (removed === 3) playNotes([659.25, 830.61, 1046.5], 'square', .05, .12, .03);
+    else if (removed === 2) playNotes([659.25, 880], 'square', .05, .12, .03);
+    else beep(660, .14, 'square', .05);
+  }
+
+  // 轻柔循环背景配乐
+  const BGM_NOTES = [220, 261.63, 329.63, 392, 329.63, 261.63, 246.94, 196,
+                     220, 261.63, 329.63, 440, 392, 329.63, 261.63, 196];
+  function startBgm(){
+    if (soundMode < 2 || bgmTimer) return;
+    const play = () => {
+      if (soundMode < 2){ bgmTimer = null; return; }
+      try {
+        const ac = ensureAudio(), t = ac.currentTime;
+        const f = BGM_NOTES[bgmStep % BGM_NOTES.length];
+        const o = ac.createOscillator(), g = ac.createGain();
+        o.type = 'triangle'; o.frequency.value = f;
+        g.gain.setValueAtTime(.018, t);
+        g.gain.exponentialRampToValueAtTime(.0001, t + .26);
+        o.connect(g); g.connect(ac.destination);
+        o.start(t); o.stop(t + .26);
+        bgmStep++;
+        bgmTimer = setTimeout(play, 300);
+      } catch(e){ bgmTimer = null; }
+    };
+    play();
+  }
+
+  function stopBgm(){
+    if (bgmTimer){ clearTimeout(bgmTimer); bgmTimer = null; }
+  }
+
+  // 改名后自动迁移旧存档，避免已有高分丢失
+  function readStored(key, oldKey){
+    try {
+      let v = localStorage.getItem(key);
+      if (v === null && oldKey){
+        v = localStorage.getItem(oldKey);
+        if (v !== null) localStorage.setItem(key, v);
+      }
+      return v;
+    } catch(e){ return null; }
+  }
+
+  function loadScores(){
+    try {
+      const arr = JSON.parse(readStored(SCORE_KEY, OLD_SCORE_KEY) || '[]');
+      return Array.isArray(arr) ? arr : [];
+    } catch(e){ return []; }
+  }
+
+  function persistScores(arr){
+    try { localStorage.setItem(SCORE_KEY, JSON.stringify(arr.slice(0, 20))); } catch(e){ /* 隐私模式下忽略 */ }
+  }
+
+  function escapeHtml(s){
+    return String(s).replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]));
+  }
+
+  function renderLeaderboard(){
+    const top = loadScores().sort((a, b) => b.score - a.score || b.lines - a.lines).slice(0, 8);
+    el('leaderboard').innerHTML = top.length
+      ? top.map((s, i) => '<div class="lb-row"><span class="lb-rank">' + (i + 1) + '</span>' +
+          '<span class="lb-name">' + escapeHtml(s.name) + '</span>' +
+          '<span class="lb-meta">' + escapeHtml(s.date || '') + '</span>' +
+          '<span class="lb-score">' + s.score + '</span></div>').join('')
+      : '<div class="lb-empty">还没有记录，成为第一个吧</div>';
+  }
+
+  function saveCurrentScore(){
+    if (state !== 'over' || scoreSaved) return;
+    const name = (el('playerName').value || '').trim().slice(0, 12) || '匿名玩家';
+    const arr = loadScores();
+    arr.push({ name, score, lines, level, date: new Date().toLocaleDateString('zh-CN') });
+    persistScores(arr);
+    try { localStorage.setItem(NAME_KEY, name); } catch(e){}
+    scoreSaved = true;
+    el('saveRow').classList.remove('show');
+    renderLeaderboard();
+    beep(880, .12, 'sine', .04);
+  }
+
+  function commitScoreIfNeeded(){ if (state === 'over' && !scoreSaved) saveCurrentScore(); }
+
+  function reset(){
+    grid = Array.from({ length:ROWS }, () => new Array(COLS).fill(null));
+    score = 0; lines = 0; level = 1; gi = INITIAL_GI; nextGi = pickNextGravity(); fallAcc = 0; lockAcc = 0; gravityElapsed = 0; flash = 0;
+    flips = 0; bag = []; settling = null; pendingLineCheck = false; clearFx = null; blockTimer = null; scoreSaved = false;
+    el('blockedNote').classList.remove('show');
+    el('saveRow').classList.remove('show');
+    nextType = randomType();
+    spawn(randomType());
+    el('overlay').classList.add('hidden');
+    el('gravityBar').classList.remove('show');
+    el('pauseBtn').textContent = '暂停';
+    state = 'playing';
+    startBgm();
+    updateHUD(); drawMini();
+  }
+
+  function gameOver(){
+    if (state === 'over') return;
+    state = 'over';
+    el('overlayTitle').textContent = '游戏结束';
+    el('overlayText').innerHTML = '固定生成位被方块占用，游戏结束<br>' +
+      '最终得分 <b style="color:#fff;font-size:18px">' + score + '</b> · 消除 ' + lines + ' 行';
+    el('startBtn').textContent = '再来一局';
+    el('startBtn').classList.remove('hidden');
+    el('modeRow').classList.add('hidden');
+    el('saveScoreBtn').textContent = '保存成绩';
+    let lastName = '';
+    lastName = readStored(NAME_KEY, OLD_NAME_KEY) || '';
+    el('playerName').value = lastName;
+    el('saveRow').classList.add('show');
+    el('overlay').classList.remove('hidden');
+    beep(220, .3, 'sawtooth', .05);
+  }
+
+  function togglePause(){
+    if (state === 'playing'){ state = 'paused'; el('pauseBtn').textContent = '继续'; el('overlayTitle').textContent = '已暂停'; el('overlayText').textContent = '休息一下，准备好就继续。'; el('startBtn').textContent = '继续游戏'; el('startBtn').classList.remove('hidden'); el('modeRow').classList.add('hidden'); el('overlay').classList.remove('hidden'); }
+    else if (state === 'paused'){ state = 'playing'; el('pauseBtn').textContent = '暂停'; el('overlay').classList.add('hidden'); }
+  }
+
+  function action(act){
+    if (act === 'rotate') return tryRotate();
+    if (act === 'drop') return hardDrop();
+    const d = { left:[-1,0], right:[1,0], up:[0,-1], down:[0,1] }[act];
+    if (d) handleDirection(d[0], d[1]);
+  }
+
+  function onKeyDown(e){
+    const k = (e.key || '').toLowerCase();
+    if (['arrowleft','arrowright','arrowup','arrowdown',' ','enter'].includes(k)) e.preventDefault();
+    if (state === 'menu' || state === 'over'){ if (k === 'enter' || k === ' '){ commitScoreIfNeeded(); reset(); } return; }
+    if (k === 'p'){ togglePause(); return; }
+    if (k === 'r'){ commitScoreIfNeeded(); reset(); return; }
+    if (state !== 'playing') return;
+    if (KM.left.includes(k)) action('left');
+    else if (KM.right.includes(k)) action('right');
+    else if (KM.down.includes(k)) action('down');
+    else if (KM.up.includes(k)) action('up');
+    else if (KM.rotate.includes(k)) action('rotate');
+    else if (KM.drop.includes(k)) action('drop');
+  }
+  document.addEventListener('keydown', onKeyDown);
+
+  // 分屏中的每一方都不直接处理本地键盘，统一交给父页面广播，避免焦点限制
+  if (embed){
+    window.addEventListener('message', e => {
+      if (e.data && e.data.type === 'injectKey'){
+        const ev = new CustomEvent('gravityExternalKey', { cancelable:true });
+        ev.key = e.data.key;
+        document.dispatchEvent(ev);
+      }
+    });
+    document.addEventListener('gravityExternalKey', onKeyDown);
+    window.addEventListener('keydown', e => {
+      if (e.target && e.target.tagName === 'INPUT') return; // 署名输入保留本地
+      e.preventDefault(); e.stopPropagation();
+      try { ensureAudio(); startBgm(); parent.postMessage({ type:'gravityKey', key:e.key }, '*'); } catch(err){}
+    }, true);
+  }
+
+  document.querySelectorAll('.touch button').forEach(b => b.addEventListener('click', () => action(b.dataset.act)));
+  el('startBtn').addEventListener('click', () => { if (state === 'paused') togglePause(); else { commitScoreIfNeeded(); reset(); } });
+  el('restartBtn').addEventListener('click', () => { commitScoreIfNeeded(); reset(); });
+  el('menuBtn').addEventListener('click', backToMenu);
+  el('saveScoreBtn').addEventListener('click', saveCurrentScore);
+  el('playerName').addEventListener('keydown', e => {
+    e.stopPropagation();
+    if (e.key === 'Enter'){ e.preventDefault(); saveCurrentScore(); }
+  });
+  el('pauseBtn').addEventListener('click', togglePause);
+  const SOUND_LABELS = ['🔇 静音', '🔊 仅音效', '🎵 音效+音乐'];
+  el('soundBtn').addEventListener('click', () => {
+    soundMode = (soundMode + 2) % 3; // 音效+音乐 → 仅音效 → 静音 → 循环
+    el('soundBtn').textContent = SOUND_LABELS[soundMode];
+    if (soundMode === 2) startBgm(); else stopBgm();
+  });
+
+  // 双人同屏：两个 iframe 各自运行一份游戏，父页面把按键广播给双方
+  const INTRO_HTML = el('overlayText').innerHTML;
+  let dualActive = false;
+
+  function startDual(){
+    dualActive = true;
+    state = 'menu';
+    el('layout').classList.add('hidden');
+    el('footnote').classList.add('hidden');
+    el('topActions').classList.add('hidden');
+    el('dualWrap').classList.remove('hidden');
+    const base = typeof location !== 'undefined' ? location.pathname : '';
+    el('frame1').src = base + '?embed=1&keys=wasd';
+    el('frame2').src = base + '?embed=1&keys=arrows';
+  }
+
+  function exitDual(){
+    dualActive = false;
+    el('dualWrap').classList.add('hidden');
+    el('frame1').src = 'about:blank';
+    el('frame2').src = 'about:blank';
+    el('layout').classList.remove('hidden');
+    el('footnote').classList.remove('hidden');
+    el('topActions').classList.remove('hidden');
+    el('modeRow').classList.remove('hidden');
+    el('startBtn').classList.add('hidden');
+    el('overlay').classList.remove('hidden');
+    el('overlayTitle').textContent = '重力翻转方块';
+    el('overlayText').innerHTML = INTRO_HTML;
+  }
+
+  // 单人模式返回主菜单（重新显示模式选择）
+  function backToMenu(){
+    if (dualActive) exitDual();
+    commitScoreIfNeeded();
+    state = 'menu';
+    piece = null;
+    grid = Array.from({ length:ROWS }, () => new Array(COLS).fill(null));
+    settling = null; clearFx = null; pendingLineCheck = false;
+    el('pauseBtn').textContent = '暂停';
+    el('gravityBar').classList.remove('show');
+    el('saveRow').classList.remove('show');
+    el('startBtn').textContent = '开始游戏';
+    el('startBtn').classList.add('hidden');
+    el('modeRow').classList.remove('hidden');
+    el('overlayTitle').textContent = '重力翻转方块';
+    el('overlayText').innerHTML = INTRO_HTML;
+    el('overlay').classList.remove('hidden');
+    updateHUD(); drawMini();
+  }
+
+  el('soloBtn').addEventListener('click', () => {
+    el('modeRow').classList.add('hidden');
+    el('startBtn').classList.add('hidden');
+    reset();
+  });
+  el('dualBtn').addEventListener('click', startDual);
+  el('backBtn').addEventListener('click', exitDual);
+
+  function broadcastKey(key){
+    [el('frame1'), el('frame2')].forEach(frame => {
+      try { frame.contentWindow.postMessage({ type:'injectKey', key }, '*'); } catch(err){ /* iframe 尚未加载完成时忽略 */ }
+    });
+  }
+
+  // 无论焦点在父页面还是任意一侧分屏，按键都先汇总到父页面再广播给双方
+  document.addEventListener('keydown', e => {
+    if (!dualActive) return;
+    const k = (e.key || '').toLowerCase();
+    if (['arrowleft','arrowright','arrowup','arrowdown',' ','enter'].includes(k)) e.preventDefault();
+    broadcastKey(e.key);
+  });
+
+  window.addEventListener('message', e => {
+    if (dualActive && e.data && e.data.type === 'gravityKey') broadcastKey(e.data.key);
+  });
+
+  function loop(now){
+    const dt = Math.min(now - lastTime, 100); lastTime = now;
+    if (settling){
+      settling.t += dt;
+      if (settling.t >= settling.dur) settling = null;
+    }
+    if (clearFx){
+      clearFx.t += dt;
+      const step = dt / 16;
+      clearFx.particles.forEach(pt => {
+        pt.x += pt.vx * step; pt.y += pt.vy * step;
+        pt.vy += .16 * step; pt.life -= dt / clearFx.dur;
+      });
+      if (clearFx.t >= clearFx.dur) clearFx = null;
+    }
+    if (pendingLineCheck && !settling){
+      pendingLineCheck = false;
+      clearFullLines();
+      updateHUD();
+    }
+    if (state === 'playing') update(dt);
+    draw();
+    requestAnimationFrame(loop);
+  }
+
+  grid = Array.from({ length:ROWS }, () => new Array(COLS).fill(null));
+  nextType = randomType(); piece = null;
+  renderLeaderboard();
+  el('playerName').value = readStored(NAME_KEY, OLD_NAME_KEY) || '';
+  if (embed){
+    el('modeRow').classList.add('hidden');
+    el('startBtn').classList.add('hidden');
+    reset();
+  } else {
+    el('startBtn').classList.add('hidden');
+    el('modeRow').classList.remove('hidden');
+  }
+  updateHUD(); drawMini(); requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
