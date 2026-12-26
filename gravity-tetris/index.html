@@ -122,6 +122,7 @@
   .dual-frames iframe{width:100%;height:calc(100vh - 96px);min-height:520px;border:1px solid var(--line);border-radius:12px;background:var(--bg)}
   @media(max-width:720px){.dual-frames{grid-template-columns:1fr}.dual-frames iframe{height:70vh;min-height:420px}}
   .embed .touch,.embed .footnote,.embed .menu-btn{display:none}
+  .top-actions.dual-mini .btn:not(#langBtn){display:none}
   .hidden{display:none !important}
 </style>
 </head>
@@ -129,14 +130,15 @@
 <div class="app">
   <header>
     <div>
-      <h1>重力<span>翻转</span>方块</h1>
-      <div class="sub">每 16 秒重力随机换方向 —— 方块会朝新的方向坠落</div>
+      <h1 data-i18n-html="brand">重力<span>翻转</span>方块</h1>
+      <div class="sub" data-i18n="sub">每 16 秒重力随机换方向 —— 方块会朝新的方向坠落</div>
     </div>
     <div class="top-actions" id="topActions">
-      <button class="btn" id="soundBtn" title="点击切换：静音 / 仅音效 / 音效+音乐">🎵 音效+音乐</button>
-      <button class="btn" id="pauseBtn">暂停</button>
-      <button class="btn" id="restartBtn">重新开始</button>
-      <button class="btn menu-btn" id="menuBtn">主菜单</button>
+      <button class="btn" id="langBtn" title="Switch language / 切换语言">🌐 中文</button>
+      <button class="btn" id="soundBtn" data-i18n-title="soundTitle" title="点击切换：静音 / 仅音效 / 音效+音乐">🎵 音效+音乐</button>
+      <button class="btn" id="pauseBtn" data-i18n="pause">暂停</button>
+      <button class="btn" id="restartBtn" data-i18n="restart">重新开始</button>
+      <button class="btn menu-btn" id="menuBtn" data-i18n="menu">主菜单</button>
     </div>
   </header>
 
@@ -144,21 +146,21 @@
     <div class="board-col">
       <div class="board-wrap">
         <canvas id="board" width="300" height="600"></canvas>
-        <div class="gravity-bar" id="gravityBar"><span id="barArrow">⚠</span><span id="barText">重力即将翻转！</span></div>
+        <div class="gravity-bar" id="gravityBar"><span id="barArrow">⚠</span><span id="barText" data-i18n="barWarn">重力即将翻转！</span></div>
         <div class="flash" id="flash"></div>
-        <div class="blocked-note" id="blockedNote">✕ 不可以逆重力移动</div>
+        <div class="blocked-note" id="blockedNote" data-i18n="blocked">✕ 不可以逆重力移动</div>
         <div class="overlay" id="overlay">
-          <h2 id="overlayTitle">重力翻转方块</h2>
-          <p id="overlayText">方向键 / WASD 按<strong>屏幕方向</strong>操作，逆重力键禁用。<br>每 16 秒重力<strong>随机</strong>翻转，已落方块重新堆积并检测消行。<br>固定生成位被占即结束。</p>
+          <h2 id="overlayTitle" data-i18n="brandPlain">重力翻转方块</h2>
+          <p id="overlayText" data-i18n-html="intro">方向键 / WASD 按<strong>屏幕方向</strong>操作，逆重力键禁用。<br>每 16 秒重力<strong>随机</strong>翻转，已落方块重新堆积并检测消行。<br>固定生成位被占即结束。</p>
           <div class="save-row" id="saveRow">
-            <input class="name-input" id="playerName" maxlength="12" placeholder="署名（可选）">
-            <button class="btn" id="saveScoreBtn">保存成绩</button>
+            <input class="name-input" id="playerName" maxlength="12" data-i18n-placeholder="namePlaceholder" placeholder="署名（可选）">
+            <button class="btn" id="saveScoreBtn" data-i18n="saveScore">保存成绩</button>
           </div>
           <div class="mode-row" id="modeRow">
-            <button class="btn" id="soloBtn">单人模式</button>
-            <button class="btn" id="dualBtn">双人同屏</button>
+            <button class="btn" id="soloBtn" data-i18n="solo">单人模式</button>
+            <button class="btn" id="dualBtn" data-i18n="dual">双人同屏</button>
           </div>
-          <button class="btn" id="startBtn">开始游戏</button>
+          <button class="btn" id="startBtn" data-i18n="start">开始游戏</button>
         </div>
       </div>
       <div class="touch">
@@ -170,7 +172,7 @@
 
     <div class="side">
       <div class="card">
-        <h3>重力方向</h3>
+        <h3 data-i18n="gravityCard">重力方向</h3>
         <div class="grav-current">
           <div class="arrow-box"><svg id="gravArrow" viewBox="0 0 24 24" fill="none" stroke="#5b5bd6" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v17M5 13l7 7 7-7"/></svg></div>
           <div class="grav-meta"><strong id="gravName">向下</strong><small id="gravNext">下次：向右</small></div>
@@ -179,34 +181,34 @@
         <div class="control-hint" id="controlHint"></div>
         <div class="danger-line" id="dangerEdge"></div>
         <div class="side-stats">
-          <div class="stat-row"><span>得分</span><b id="score">0</b></div>
-          <div class="stat-row"><span>等级</span><b id="level">1</b></div>
-          <div class="stat-row"><span>消行</span><b id="lines">0</b></div>
+          <div class="stat-row"><span data-i18n="scoreLabel">得分</span><b id="score">0</b></div>
+          <div class="stat-row"><span data-i18n="levelLabel">等级</span><b id="level">1</b></div>
+          <div class="stat-row"><span data-i18n="linesLabel">消行</span><b id="lines">0</b></div>
         </div>
       </div>
 
       <div class="card">
-        <h3>历史高分（本机）</h3>
+        <h3 data-i18n="highscoresCard">历史高分（本机）</h3>
         <div class="leaderboard" id="leaderboard"></div>
       </div>
 
       <div class="card">
-        <h3>下一个</h3>
+        <h3 data-i18n="nextCard">下一个</h3>
         <div class="mini"><canvas id="nextCanvas" width="88" height="64"></canvas></div>
       </div>
     </div>
   </div>
-  <div class="footnote" id="footnote">横向重力需填满整列才能消除。</div>
+  <div class="footnote" id="footnote" data-i18n="footnote">横向重力需填满整列才能消除。</div>
 
   <div class="dual-wrap hidden" id="dualWrap">
     <div class="dual-head">
-      <div><b>双人同屏</b>（两侧重力独立随机）· 左：<b>WASD</b> 移动 / <b>Q</b> 转向 / 空格瞬降</div>
-      <div>右：<b>方向键</b> 移动 / <b>J</b> 转向 / Enter 瞬降</div>
-      <button class="btn" id="backBtn">返回单人</button>
+      <div data-i18n-html="dualLeft"><b>双人同屏</b>（两侧重力独立随机）· 左：<b>WASD</b> 移动 / <b>Q</b> 转向 / 空格瞬降</div>
+      <div data-i18n-html="dualRight">右：<b>方向键</b> 移动 / <b>J</b> 转向 / Enter 瞬降</div>
+      <button class="btn" id="backBtn" data-i18n="backSolo">返回单人</button>
     </div>
     <div class="dual-frames">
-      <iframe id="frame1" title="玩家1" tabindex="-1"></iframe>
-      <iframe id="frame2" title="玩家2" tabindex="-1"></iframe>
+      <iframe id="frame1" data-i18n-title="player1" title="玩家1" tabindex="-1"></iframe>
+      <iframe id="frame2" data-i18n-title="player2" title="玩家2" tabindex="-1"></iframe>
     </div>
   </div>
 </div>
@@ -234,6 +236,73 @@
   const TYPES = Object.keys(SHAPES);
   const FLIP_MS = 16000, WARN_MS = 3000, LOCK_MS = 480;
 
+  const I18N = {
+    zh: {
+      title: '重力翻转方块 · Gravity Flip Blocks',
+      brand: '重力<span>翻转</span>方块', brandPlain: '重力翻转方块',
+      sub: '每 16 秒重力随机换方向 —— 方块会朝新的方向坠落',
+      soundTitle: '点击切换：静音 / 仅音效 / 音效+音乐',
+      sound: ['🔇 静音', '🔊 仅音效', '🎵 音效+音乐'],
+      pause: '暂停', resume: '继续', restart: '重新开始', menu: '主菜单',
+      barWarn: '重力即将翻转为「{name}」！',
+      blocked: '✕ 不可以逆重力移动',
+      intro: '方向键 / WASD 按<strong>屏幕方向</strong>操作，逆重力键禁用。<br>每 16 秒重力<strong>随机</strong>翻转，已落方块重新堆积并检测消行。<br>固定生成位被占即结束。',
+      namePlaceholder: '署名（可选）', saveScore: '保存成绩',
+      solo: '单人模式', dual: '双人同屏', start: '开始游戏',
+      gravityCard: '重力方向', highscoresCard: '历史高分（本机）', nextCard: '下一个',
+      scoreLabel: '得分', levelLabel: '等级', linesLabel: '消行',
+      nextGravity: '下次：{name}',
+      gravNames: ['向下', '向右', '向上', '向左'],
+      sideNames: { '0,-1':'上方', '0,1':'下方', '-1,0':'左侧', '1,0':'右侧' },
+      hint: '<b>{sideways}</b> 闪避 · <b>{along}</b> 沿重力加速 · <span class="ban">{against}</span> 逆重力禁用',
+      spawnSide: '生成侧：{side}（生成位被占即结束）',
+      footnote: '横向重力需填满整列才能消除。',
+      dualLeft: '<b>双人同屏</b>（两侧重力独立随机）· 左：<b>WASD</b> 移动 / <b>Q</b> 转向 / 空格瞬降',
+      dualRight: '右：<b>方向键</b> 移动 / <b>J</b> 转向 / Enter 瞬降',
+      backSolo: '返回单人', player1: '玩家1', player2: '玩家2',
+      emptyLb: '还没有记录，成为第一个吧', anonymous: '匿名玩家',
+      overTitle: '游戏结束',
+      overText: '固定生成位被方块占用，游戏结束<br>最终得分 <b style="color:#fff;font-size:18px">{score}</b> · 消除 {lines} 行',
+      again: '再来一局',
+      pausedTitle: '已暂停', pausedText: '休息一下，准备好就继续。', continueGame: '继续游戏',
+      clearLabels: ['', '单消!', '双消!', '三连消!', '四连消!']
+    },
+    en: {
+      title: 'Gravity Flip Blocks · 重力翻转方块',
+      brand: 'Gravity <span>Flip</span> Blocks', brandPlain: 'Gravity Flip Blocks',
+      sub: 'Gravity flips to a random direction every 16 seconds — blocks fall the new way',
+      soundTitle: 'Click to cycle: Mute / SFX only / SFX + Music',
+      sound: ['🔇 Mute', '🔊 SFX only', '🎵 SFX + Music'],
+      pause: 'Pause', resume: 'Resume', restart: 'Restart', menu: 'Menu',
+      barWarn: 'Gravity flips to "{name}" soon!',
+      blocked: '✕ Moving against gravity is not allowed',
+      intro: 'Arrows / WASD move in <strong>screen directions</strong>; moving against gravity is disabled.<br>Every 16 seconds gravity <strong>randomly</strong> flips; settled blocks restack and lines are checked again.<br>Game ends when the fixed spawn spot is occupied.',
+      namePlaceholder: 'Name (optional)', saveScore: 'Save score',
+      solo: 'Solo', dual: 'Local 2P', start: 'Start Game',
+      gravityCard: 'Gravity', highscoresCard: 'High Scores (Local)', nextCard: 'Next',
+      scoreLabel: 'Score', levelLabel: 'Level', linesLabel: 'Lines',
+      nextGravity: 'Next: {name}',
+      gravNames: ['Down', 'Right', 'Up', 'Left'],
+      sideNames: { '0,-1':'Top', '0,1':'Bottom', '-1,0':'Left', '1,0':'Right' },
+      hint: '<b>{sideways}</b> dodge · <b>{along}</b> accelerate · <span class="ban">{against}</span> against gravity disabled',
+      spawnSide: 'Spawn edge: {side} (occupied spawn = game over)',
+      footnote: 'With horizontal gravity, fill an entire column to clear it.',
+      dualLeft: '<b>Local 2P</b> (independent random gravity) · Left: <b>WASD</b> move / <b>Q</b> rotate / Space drop',
+      dualRight: 'Right: <b>Arrows</b> move / <b>J</b> rotate / Enter drop',
+      backSolo: 'Back to Solo', player1: 'Player 1', player2: 'Player 2',
+      emptyLb: 'No records yet — be the first!', anonymous: 'Anonymous',
+      overTitle: 'Game Over',
+      overText: 'The fixed spawn spot is occupied.<br>Final score <b style="color:#fff;font-size:18px">{score}</b> · {lines} lines cleared',
+      again: 'Play Again',
+      pausedTitle: 'Paused', pausedText: 'Take a break, continue when ready.', continueGame: 'Continue',
+      clearLabels: ['', 'SINGLE!', 'DOUBLE!', 'TRIPLE!', 'QUAD!']
+    }
+  };
+  const LANG_KEY = 'gravityFlipBlocks.lang';
+  const t = (s, vars) => s.replace(/\{(\w+)\}/g, (_, k) => (vars[k] !== undefined ? vars[k] : ''));
+  let LANG = 'zh';
+  let INTRO_HTML = I18N.zh.intro;
+
   const canvas = document.getElementById('board');
   const ctx = canvas.getContext('2d');
   const nextCanvas = document.getElementById('nextCanvas'), nctx = nextCanvas.getContext('2d');
@@ -253,6 +322,39 @@
   const OLD_SCORE_KEY = 'gravityTetris.highscores.v1';
   const OLD_NAME_KEY = 'gravityTetris.lastName';
   let scoreSaved = false;
+
+  function applyLang(lang){
+    LANG = lang === 'en' ? 'en' : 'zh';
+    const T = I18N[LANG];
+    document.documentElement.lang = LANG === 'zh' ? 'zh-CN' : 'en';
+    document.title = T.title;
+    GRAVITIES.forEach((g, i) => { g.name = T.gravNames[i]; });
+    Object.keys(SIDE_LABEL).forEach(k => { SIDE_LABEL[k] = T.sideNames[k]; });
+    document.querySelectorAll('[data-i18n]').forEach(n => { n.textContent = T[n.dataset.i18n]; });
+    document.querySelectorAll('[data-i18n-html]').forEach(n => { n.innerHTML = T[n.dataset.i18nHtml]; });
+    document.querySelectorAll('[data-i18n-title]').forEach(n => { n.title = T[n.dataset.i18nTitle]; });
+    document.querySelectorAll('[data-i18n-placeholder]').forEach(n => { n.placeholder = T[n.dataset.i18nPlaceholder]; });
+    el('langBtn').textContent = LANG === 'zh' ? '🌐 中文' : '🌐 EN';
+    el('soundBtn').textContent = T.sound[soundMode];
+    INTRO_HTML = T.intro;
+    if (state === 'menu'){
+      el('overlayTitle').textContent = T.brandPlain;
+      el('overlayText').innerHTML = INTRO_HTML;
+    } else if (state === 'over'){
+      el('overlayTitle').textContent = T.overTitle;
+      el('overlayText').innerHTML = t(T.overText, { score, lines });
+      el('startBtn').textContent = T.again;
+      el('saveScoreBtn').textContent = T.saveScore;
+    } else if (state === 'paused'){
+      el('overlayTitle').textContent = T.pausedTitle;
+      el('overlayText').textContent = T.pausedText;
+      el('startBtn').textContent = T.continueGame;
+    }
+    el('pauseBtn').textContent = state === 'paused' ? T.resume : T.pause;
+    updateHUD();
+    renderLeaderboard();
+    try { localStorage.setItem(LANG_KEY, LANG); } catch(e){}
+  }
 
   // 单人 / 双人分屏的按键配置（双人由父页面通过 iframe 参数指定）
   const search = typeof location !== 'undefined' ? location.search : '';
@@ -438,7 +540,7 @@
       }
     });
     clearFx = { full, vertical, gained, particles, t:0, dur:360 + intensity * 100, intensity,
-                label: intensity >= 4 ? 'TETRIS!' : intensity === 3 ? 'TRIPLE!' : intensity === 2 ? 'DOUBLE!' : null };
+                label: intensity >= 1 ? I18N[LANG].clearLabels[intensity] : null };
   }
 
   // 重力翻转后，已落地的方块也按新方向重新堆积
@@ -668,23 +770,24 @@
   }
 
   function updateHUD(){
+    const T = I18N[LANG];
     el('score').textContent = score; el('level').textContent = level; el('lines').textContent = lines;
     el('gravName').textContent = GRAVITIES[gi].name;
-    el('gravNext').textContent = '下次：' + GRAVITIES[nextGi].name;
+    el('gravNext').textContent = t(T.nextGravity, { name: GRAVITIES[nextGi].name });
     el('gravArrow').style.transform = 'rotate(' + GRAVITIES[gi].angle + 'deg)';
     el('barArrow').textContent = ['↓','→','↑','←'][nextGi];
-    el('barText').textContent = '重力即将翻转为「' + GRAVITIES[nextGi].name + '」！';
+    el('barText').textContent = t(T.barWarn, { name: GRAVITIES[nextGi].name });
     updateControlHints();
   }
 
   function updateControlHints(){
+    const T = I18N[LANG];
     const g = GRAVITIES[gi];
     const along = DIR_LABEL[g.dx + ',' + g.dy];
     const against = DIR_LABEL[-g.dx + ',' + -g.dy];
     const sideways = g.dy !== 0 ? '← →' : '↑ ↓';
-    el('controlHint').innerHTML =
-      '<b>' + sideways + '</b> 闪避 · <b>' + along + '</b> 沿重力加速 · <span class="ban">' + against + '</span> 逆重力禁用';
-    el('dangerEdge').textContent = '生成侧：' + SIDE_LABEL[-g.dx + ',' + -g.dy] + '（生成位被占即结束）';
+    el('controlHint').innerHTML = t(T.hint, { sideways, along, against });
+    el('dangerEdge').textContent = t(T.spawnSide, { side: SIDE_LABEL[-g.dx + ',' + -g.dy] });
     document.querySelectorAll('.touch button').forEach(b => {
       const d = { left:[-1,0], right:[1,0], up:[0,-1], down:[0,1] }[b.dataset.act];
       if (!d) return;
@@ -799,14 +902,14 @@
           '<span class="lb-name">' + escapeHtml(s.name) + '</span>' +
           '<span class="lb-meta">' + escapeHtml(s.date || '') + '</span>' +
           '<span class="lb-score">' + s.score + '</span></div>').join('')
-      : '<div class="lb-empty">还没有记录，成为第一个吧</div>';
+      : '<div class="lb-empty">' + I18N[LANG].emptyLb + '</div>';
   }
 
   function saveCurrentScore(){
     if (state !== 'over' || scoreSaved) return;
-    const name = (el('playerName').value || '').trim().slice(0, 12) || '匿名玩家';
+    const name = (el('playerName').value || '').trim().slice(0, 12) || I18N[LANG].anonymous;
     const arr = loadScores();
-    arr.push({ name, score, lines, level, date: new Date().toLocaleDateString('zh-CN') });
+    arr.push({ name, score, lines, level, date: new Date().toLocaleDateString(LANG === 'zh' ? 'zh-CN' : 'en-US') });
     persistScores(arr);
     try { localStorage.setItem(NAME_KEY, name); } catch(e){}
     scoreSaved = true;
@@ -827,7 +930,7 @@
     spawn(randomType());
     el('overlay').classList.add('hidden');
     el('gravityBar').classList.remove('show');
-    el('pauseBtn').textContent = '暂停';
+    el('pauseBtn').textContent = I18N[LANG].pause;
     state = 'playing';
     startBgm();
     updateHUD(); drawMini();
@@ -836,13 +939,13 @@
   function gameOver(){
     if (state === 'over') return;
     state = 'over';
-    el('overlayTitle').textContent = '游戏结束';
-    el('overlayText').innerHTML = '固定生成位被方块占用，游戏结束<br>' +
-      '最终得分 <b style="color:#fff;font-size:18px">' + score + '</b> · 消除 ' + lines + ' 行';
-    el('startBtn').textContent = '再来一局';
+    const T = I18N[LANG];
+    el('overlayTitle').textContent = T.overTitle;
+    el('overlayText').innerHTML = t(T.overText, { score, lines });
+    el('startBtn').textContent = T.again;
     el('startBtn').classList.remove('hidden');
     el('modeRow').classList.add('hidden');
-    el('saveScoreBtn').textContent = '保存成绩';
+    el('saveScoreBtn').textContent = T.saveScore;
     let lastName = '';
     lastName = readStored(NAME_KEY, OLD_NAME_KEY) || '';
     el('playerName').value = lastName;
@@ -852,8 +955,21 @@
   }
 
   function togglePause(){
-    if (state === 'playing'){ state = 'paused'; el('pauseBtn').textContent = '继续'; el('overlayTitle').textContent = '已暂停'; el('overlayText').textContent = '休息一下，准备好就继续。'; el('startBtn').textContent = '继续游戏'; el('startBtn').classList.remove('hidden'); el('modeRow').classList.add('hidden'); el('overlay').classList.remove('hidden'); }
-    else if (state === 'paused'){ state = 'playing'; el('pauseBtn').textContent = '暂停'; el('overlay').classList.add('hidden'); }
+    const T = I18N[LANG];
+    if (state === 'playing'){
+      state = 'paused';
+      el('pauseBtn').textContent = T.resume;
+      el('overlayTitle').textContent = T.pausedTitle;
+      el('overlayText').textContent = T.pausedText;
+      el('startBtn').textContent = T.continueGame;
+      el('startBtn').classList.remove('hidden');
+      el('modeRow').classList.add('hidden');
+      el('overlay').classList.remove('hidden');
+    } else if (state === 'paused'){
+      state = 'playing';
+      el('pauseBtn').textContent = T.pause;
+      el('overlay').classList.add('hidden');
+    }
   }
 
   function action(act){
@@ -882,10 +998,13 @@
   // 分屏中的每一方都不直接处理本地键盘，统一交给父页面广播，避免焦点限制
   if (embed){
     window.addEventListener('message', e => {
-      if (e.data && e.data.type === 'injectKey'){
+      if (!e.data) return;
+      if (e.data.type === 'injectKey'){
         const ev = new CustomEvent('gravityExternalKey', { cancelable:true });
         ev.key = e.data.key;
         document.dispatchEvent(ev);
+      } else if (e.data.type === 'setLang'){
+        applyLang(e.data.lang);
       }
     });
     document.addEventListener('gravityExternalKey', onKeyDown);
@@ -906,15 +1025,23 @@
     if (e.key === 'Enter'){ e.preventDefault(); saveCurrentScore(); }
   });
   el('pauseBtn').addEventListener('click', togglePause);
-  const SOUND_LABELS = ['🔇 静音', '🔊 仅音效', '🎵 音效+音乐'];
   el('soundBtn').addEventListener('click', () => {
     soundMode = (soundMode + 2) % 3; // 音效+音乐 → 仅音效 → 静音 → 循环
-    el('soundBtn').textContent = SOUND_LABELS[soundMode];
+    el('soundBtn').textContent = I18N[LANG].sound[soundMode];
     if (soundMode === 2) startBgm(); else stopBgm();
   });
+  el('langBtn').addEventListener('click', () => switchLang(LANG === 'zh' ? 'en' : 'zh'));
+
+  function switchLang(lang){
+    applyLang(lang);
+    if (embed){
+      try { parent.postMessage({ type:'gravityLang', lang }, '*'); } catch(err){}
+    } else if (dualActive){
+      broadcastLang(lang);
+    }
+  }
 
   // 双人同屏：两个 iframe 各自运行一份游戏，父页面把按键广播给双方
-  const INTRO_HTML = el('overlayText').innerHTML;
   let dualActive = false;
 
   function startDual(){
@@ -922,11 +1049,11 @@
     state = 'menu';
     el('layout').classList.add('hidden');
     el('footnote').classList.add('hidden');
-    el('topActions').classList.add('hidden');
+    el('topActions').classList.add('dual-mini');
     el('dualWrap').classList.remove('hidden');
     const base = typeof location !== 'undefined' ? location.pathname : '';
-    el('frame1').src = base + '?embed=1&keys=wasd';
-    el('frame2').src = base + '?embed=1&keys=arrows';
+    el('frame1').src = base + '?embed=1&keys=wasd&lang=' + LANG;
+    el('frame2').src = base + '?embed=1&keys=arrows&lang=' + LANG;
   }
 
   function exitDual(){
@@ -936,11 +1063,11 @@
     el('frame2').src = 'about:blank';
     el('layout').classList.remove('hidden');
     el('footnote').classList.remove('hidden');
-    el('topActions').classList.remove('hidden');
+    el('topActions').classList.remove('dual-mini');
     el('modeRow').classList.remove('hidden');
     el('startBtn').classList.add('hidden');
     el('overlay').classList.remove('hidden');
-    el('overlayTitle').textContent = '重力翻转方块';
+    el('overlayTitle').textContent = I18N[LANG].brandPlain;
     el('overlayText').innerHTML = INTRO_HTML;
   }
 
@@ -952,13 +1079,13 @@
     piece = null;
     grid = Array.from({ length:ROWS }, () => new Array(COLS).fill(null));
     settling = null; clearFx = null; pendingLineCheck = false;
-    el('pauseBtn').textContent = '暂停';
+    el('pauseBtn').textContent = I18N[LANG].pause;
     el('gravityBar').classList.remove('show');
     el('saveRow').classList.remove('show');
-    el('startBtn').textContent = '开始游戏';
+    el('startBtn').textContent = I18N[LANG].start;
     el('startBtn').classList.add('hidden');
     el('modeRow').classList.remove('hidden');
-    el('overlayTitle').textContent = '重力翻转方块';
+    el('overlayTitle').textContent = I18N[LANG].brandPlain;
     el('overlayText').innerHTML = INTRO_HTML;
     el('overlay').classList.remove('hidden');
     updateHUD(); drawMini();
@@ -978,6 +1105,12 @@
     });
   }
 
+  function broadcastLang(lang){
+    [el('frame1'), el('frame2')].forEach(frame => {
+      try { frame.contentWindow.postMessage({ type:'setLang', lang }, '*'); } catch(err){ /* iframe 尚未加载完成时忽略 */ }
+    });
+  }
+
   // 无论焦点在父页面还是任意一侧分屏，按键都先汇总到父页面再广播给双方
   document.addEventListener('keydown', e => {
     if (!dualActive) return;
@@ -987,7 +1120,9 @@
   });
 
   window.addEventListener('message', e => {
-    if (dualActive && e.data && e.data.type === 'gravityKey') broadcastKey(e.data.key);
+    if (!dualActive || !e.data) return;
+    if (e.data.type === 'gravityKey') broadcastKey(e.data.key);
+    else if (e.data.type === 'gravityLang'){ applyLang(e.data.lang); broadcastLang(e.data.lang); }
   });
 
   function loop(now){
@@ -1017,7 +1152,9 @@
 
   grid = Array.from({ length:ROWS }, () => new Array(COLS).fill(null));
   nextType = randomType(); piece = null;
-  renderLeaderboard();
+  let savedLang = null;
+  try { savedLang = localStorage.getItem(LANG_KEY); } catch(e){}
+  applyLang(params.get('lang') || savedLang || 'zh');
   el('playerName').value = readStored(NAME_KEY, OLD_NAME_KEY) || '';
   if (embed){
     el('modeRow').classList.add('hidden');
