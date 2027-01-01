@@ -22,7 +22,7 @@
   h1 span{color:var(--accent2)}
   .sub{font-size:11px;color:var(--muted);margin-top:3px}
   .top-actions{display:flex;gap:8px}
-  button{font-family:inherit;cursor:pointer}
+  button{font-family:inherit;cursor:pointer;touch-action:manipulation;-webkit-user-select:none;user-select:none}
   .btn{
     border:1px solid var(--line);background:#fff;color:var(--ink);
     padding:7px 13px;border-radius:9px;font-size:13px;transition:.15s;
@@ -83,11 +83,17 @@
   .mini-label{font-size:10px;color:var(--muted);margin-top:3px}
   .keys{font-size:10.5px;color:var(--muted);line-height:1.8}
   kbd{background:#f2f4f9;border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;padding:1px 5px;font-size:10px;color:var(--ink);font-family:inherit}
-  .touch{display:none;gap:5px;justify-content:center;margin-top:8px;flex-wrap:wrap}
-  .touch button{width:42px;height:40px;border-radius:9px;border:1px solid var(--line);background:#fff;font-size:16px;color:var(--ink);position:relative;transition:.15s}
+  .touch{display:none;gap:6px;justify-content:center;margin-top:10px;flex-wrap:wrap}
+  .touch button{
+    width:56px;height:56px;border-radius:13px;border:1px solid var(--line);background:#fff;
+    font-size:24px;color:var(--ink);position:relative;transition:.12s;
+    display:flex;align-items:center;justify-content:center;box-shadow:0 2px 0 rgba(30,36,51,.1);
+  }
+  .touch button:active{transform:translateY(2px);box-shadow:none;background:#eef0ff}
   .touch button.banned{opacity:.34}
-  .touch button.banned::after{content:'✕';position:absolute;top:-6px;right:-3px;font-size:12px;color:var(--accent2);font-weight:800}
+  .touch button.banned::after{content:'✕';position:absolute;top:-6px;right:-4px;font-size:14px;color:var(--accent2);font-weight:800}
   .touch button.soft{background:var(--accent);border-color:var(--accent);color:#fff}
+  .touch button.soft:active{background:#4a4ac0}
   .control-hint{margin-top:8px;font-size:11px;line-height:1.7;background:#f5f5ff;border:1px solid #dedefa;border-radius:8px;padding:7px 8px}
   .control-hint b{color:var(--accent)}
   .control-hint .ban{color:var(--accent2);text-decoration:line-through;font-weight:700}
@@ -111,7 +117,6 @@
     font-size:13px;font-weight:700;white-space:nowrap;opacity:0;transition:opacity .16s;
   }
   .blocked-note.show{opacity:1}
-  @media(max-width:720px){.touch{display:flex}.keys{display:none}}
   .footnote{font-size:11px;color:var(--muted);text-align:center;margin-top:14px}
   .mode-row{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
   .mode-row .btn{background:#fff;color:var(--ink);border:1px solid var(--line);font-weight:600}
@@ -120,10 +125,35 @@
   .dual-head b{color:var(--ink)}
   .dual-frames{display:grid;grid-template-columns:1fr 1fr;gap:10px}
   .dual-frames iframe{width:100%;height:calc(100vh - 96px);min-height:520px;border:1px solid var(--line);border-radius:12px;background:var(--bg)}
-  @media(max-width:720px){.dual-frames{grid-template-columns:1fr}.dual-frames iframe{height:70vh;min-height:420px}}
   .embed .touch,.embed .footnote,.embed .menu-btn{display:none}
   .top-actions.dual-mini .btn:not(#langBtn){display:none}
   .hidden{display:none !important}
+
+  /* 手机 / 触屏：放大所有可点按钮，方向键与动作键分两行，保证一屏内可操作 */
+  @media(max-width:720px),(pointer:coarse){
+    body{padding:10px 10px 18px}
+    .btn{min-height:42px;padding:9px 13px;font-size:14px;border-radius:10px}
+    .top-actions{gap:6px;flex-wrap:wrap}
+    .overlay .btn{min-height:48px;padding:11px 24px;font-size:15px}
+    .mode-row{gap:10px}
+    .mode-row .btn{min-width:132px}
+    .name-input{min-height:44px;font-size:14px;width:150px}
+    .save-row .btn{min-height:44px}
+    .keys{display:none}
+    #board{height:clamp(240px,calc(100vh - 265px),520px)}
+    .touch,.embed .touch{
+      display:grid;width:100%;max-width:380px;
+      grid-template-columns:repeat(4,minmax(0,1fr));gap:9px;margin-top:12px;
+    }
+    .touch button{width:100%;height:58px;font-size:26px}
+    .touch button[data-act="rotate"],.touch button[data-act="drop"]{grid-column:span 2;height:56px;font-size:24px}
+    .touch button[data-act="rotate"]{background:#f0f0ff;border-color:#dedefa}
+    .touch button[data-act="drop"]{background:var(--accent);border-color:var(--accent);color:#fff}
+    .touch button[data-act="drop"]:active{background:#4a4ac0}
+    .dual-frames{grid-template-columns:1fr}
+    .dual-frames iframe{height:70vh;min-height:420px}
+    .embed #board{height:clamp(220px,calc(100vh - 215px),430px)}
+  }
 </style>
 </head>
 <body>
