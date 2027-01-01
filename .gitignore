@@ -2,6 +2,7 @@
 # 白名单：根目录下只保留以下条目，其余全部忽略。
 /*
 !/.gitignore
+!/index.html
 !/README.md
 !/gravity-tetris/
 !/gravity-tetris/index.html

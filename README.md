@@ -19,7 +19,9 @@
 
 ### 运行
 
-直接用浏览器打开：
+在线试玩：[https://finnfinn1f.github.io/gravity-flip-block/](https://finnfinn1f.github.io/gravity-flip-block/)（可加 `?lang=en` 直接以英文打开）
+
+本地直接用浏览器打开：
 
 ```text
 gravity-tetris/index.html
@@ -53,8 +55,9 @@ gravity-tetris/index.html
 
 ```text
 .
+├── index.html              # GitHub Pages 入口（跳转到游戏）
 ├── gravity-tetris/
-    └── index.html    # 主游戏（单文件）
+    └── index.html          # 主游戏（单文件）
 ```
 
 ### 许可
@@ -80,7 +83,9 @@ A block-stacking game with **flipping gravity**: every 16 seconds gravity switch
 
 ### Run
 
-Open directly in a browser:
+Play online: [https://finnfinn1f.github.io/gravity-flip-block/](https://finnfinn1f.github.io/gravity-flip-block/) (append `?lang=zh` to open in Chinese)
+
+Or open locally in a browser:
 
 ```text
 gravity-tetris/index.html
